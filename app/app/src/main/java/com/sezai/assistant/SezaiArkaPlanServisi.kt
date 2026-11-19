@@ -107,7 +107,12 @@ class SezaiArkaPlanServisi : Service() {
         // Partial wake lock: ekran kapalıyken CPU uyanık kalır, mikrofon thread'i durmuyor
         val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
         wakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "sezai:arkaplan").also { it.acquire(8 * 60 * 60 * 1000L) } // en çok 8 saat
-        registerReceiver(ekranAlici, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        // Android 13+ dinamik alıcılarda bayrak zorunlu; eksik olunca SecurityException → servis çöküyor
+        val ekranFilter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        if (android.os.Build.VERSION.SDK_INT >= 33)
+            registerReceiver(ekranAlici, ekranFilter, Context.RECEIVER_NOT_EXPORTED)
+        else
+            registerReceiver(ekranAlici, ekranFilter)
         BildirimKumanda.acikBildirimiGuncelle(this) // servis kendi panelini gösterir; eski "açık" paneli kaldırılır (çift panel olmasın)
         konusma = AndroidKonusma(this, "com.google.android.tts") { hazir ->
             anaIs.post {
