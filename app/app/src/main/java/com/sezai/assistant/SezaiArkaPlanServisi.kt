@@ -66,8 +66,8 @@ class SezaiArkaPlanServisi : Service() {
         override fun onReceive(ctx: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF) {
                 Log.i("Sezai", "ARKAPLAN ekran kapandi — uyanma kontrol")
-                // Ses modu normale dönünce uyanma başlasın; kısa gecikme yeterli
-                anaIs.postDelayed({ if (!kapaniyor) yenidenDinle(500) }, 1500)
+                // Aktif konuşma sürerken dokunma; sadece boştayken uyanma dinlemesini güvence altına al
+                anaIs.postDelayed({ if (!kapaniyor && !aktifKonusma) yenidenDinle(500) }, 1500)
             }
         }
     }

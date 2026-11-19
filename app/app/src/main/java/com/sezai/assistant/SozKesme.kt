@@ -152,24 +152,24 @@ internal class SozKesme(private val context: Context, private val tetik: () -> U
                 }
                 if (android.os.Build.VERSION.SDK_INT >= 29 && mikrofon.activeRecordingConfiguration?.isClientSilenced == true) susturuldu = true
                 if (++tur % 10 == 0 && ses.mode != android.media.AudioManager.MODE_NORMAL) { cikisSebebi = "mod_normal_degil_dongude(${ses.mode})"; break }
-                // Baseline: ilk 20 blok (2 saniye) TTS ortam sesini sürekli izle; maksimum değer alınır
-                val blokRms = kotlin.math.sqrt(veri.take(n).sumOf { it.toInt().toLong() * it.toInt() }.toDouble() / n)
-                if (tur <= 20) {
-                    // Maksimum tabanlı baseline: TTS'in en yüksek anı esas alınır
-                    if (blokRms > ttsBaseline) ttsBaseline = blokRms
-                }
-                // Saf enerji tetikleyicisi KALDIRILDI: TTS'in kendi sesi yanlış tetikliyordu.
-                // Yalnızca Vosk anahtar kelime + enerji kapısı kombinasyonu geçerli.
+                // Blok RMS: allocationsız hesap (veri.take() yerine döngü)
+                var blokEnerji = 0L
+                for (i in 0 until n) { val v = veri[i].toLong(); blokEnerji += v * v }
+                val blokRms = kotlin.math.sqrt(blokEnerji.toDouble() / n)
+                // Baseline: ilk 20 blok TTS ortam sesini izle; maksimum değer alınır
+                if (tur <= 20) { if (blokRms > ttsBaseline) ttsBaseline = blokRms }
+                // Vosk ön kapısı: baseline'ın 1.2 katından düşük → TTS yankısı/sessizlik → Vosk atla (pil/ısı tasarrufu)
+                val voskOnEsik = maxOf(ttsBaseline * 1.2, 400.0)
+                if (blokRms < voskOnEsik) continue
                 val tam = tanici.acceptWaveForm(veri, n)
                 val metin = JSONObject(if (tam) tanici.result else tanici.partialResult).optString(if (tam) "text" else "partial")
                 if (metin.isNotBlank()) { tanimaVar = true; Log.i("Sezai", "SOZKESME tanidi: \"$metin\"") }
                 val kelimeler = metin.split(' ')
                 if ("dur" in kelimeler || "sezai" in kelimeler || "hey" in kelimeler) {
                     // Vosk eşiği: TTS baseline'ın 3.5 katı ve min 3000; TTS yankısı bu eşiği geçemez
-                    val blokRmsVosk = kotlin.math.sqrt(veri.take(n).sumOf { it.toInt().toLong() * it.toInt() }.toDouble() / n)
                     val voskEsik = maxOf(ttsBaseline * 3.5, 3000.0)
-                    Log.i("Sezai", "SOZKESME vosk='$metin' rms=${blokRmsVosk.toInt()} esik=${voskEsik.toInt()} baseline=${ttsBaseline.toInt()}")
-                    if (blokRmsVosk > voskEsik) { duyuldu = true; sure = (System.nanoTime() - bas) / 1000000; cikisSebebi = "soz_alindi(vosk=$metin)"; break }
+                    Log.i("Sezai", "SOZKESME vosk='$metin' rms=${blokRms.toInt()} esik=${voskEsik.toInt()} baseline=${ttsBaseline.toInt()}")
+                    if (blokRms > voskEsik) { duyuldu = true; sure = (System.nanoTime() - bas) / 1000000; cikisSebebi = "soz_alindi(vosk=$metin)"; break }
                 }
             }
             if (cikisSebebi == "bilinmiyor") cikisSebebi = if (kapandi) "kapandi_son" else if (benim != nesil.get()) "nesil_degisti_son" else "dongu_bitti"

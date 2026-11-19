@@ -71,6 +71,10 @@ internal class SezaiUyanma(private val context: Context, private val uyandi: () 
                 if (n <= 0) { yenidenDene = mikrofon.recordingState != AudioRecord.RECORDSTATE_RECORDING; break }
                 if (!istenen) break
                 if (++tur % 20 == 0 && ses.mode != AudioManager.MODE_NORMAL) break // görüşme başladı
+                // Enerji kapısı: RMS < 400 ise sessiz çerçeve → Vosk atla (pil/ısı tasarrufu)
+                var enerji = 0L
+                for (i in 0 until n) { val v = veri[i].toLong(); enerji += v * v }
+                if (enerji / n < 160000L) continue
                 val tam = tanici.acceptWaveForm(veri, n)
                 val metin = JSONObject(if (tam) tanici.result else tanici.partialResult).optString(if (tam) "text" else "partial")
                 val s = metin.split(' '); if (s.contains("sezai") || s.contains("hey")) { duyuldu = true; break }
