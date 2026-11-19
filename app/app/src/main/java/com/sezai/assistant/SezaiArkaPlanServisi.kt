@@ -190,8 +190,7 @@ class SezaiArkaPlanServisi : Service() {
 
     private fun dinleTur(benim: Int, takip: Int) {
         if (benim != nesil || kapaniyor) return
-        // SozKesme'nin 800ms grace periyodu STT mikrofonu ile çakışır; önce durdur ve kısa bekle
-        konusma?.durdur()
+        // konusma.durdur() kaldırıldı: SozKesme TTS bitiminden sonra da birkaç sn daha dinler
         anaIs.postDelayed({
         if (benim != nesil || kapaniyor) return@postDelayed
         val d = dinleme ?: AndroidDinleme(this).also { dinleme = it }
@@ -281,6 +280,12 @@ class SezaiArkaPlanServisi : Service() {
         }
         if (SohbetKomutlari.bitirMi(metin)) {
             konus("Tamam, çağırdığınızda buradayım.", benim) { uyanmayaDon(benim, 1500) }; return
+        }
+        // STT "dur" veya "yeter" duyduysa sessizce bek lemesine dön (enerji kapısı yetersizken kullanıcı TTS bittikten sonra söyliyor)
+        val ilkSoz = metin.trim().lowercase().split(Regex("\\s+")).firstOrNull() ?: ""
+        if (ilkSoz == "dur" || ilkSoz == "yeter" || metin.trim().lowercase() == "dur" || metin.trim().lowercase() == "yeter") {
+            Log.i("Sezai", "ARKAPLAN dur/yeter → uyanmaya dön")
+            uyanmayaDon(benim, 500); return
         }
         // Ekran metni yalnız yerelde okunur; modele/ağa gönderilmez. Kilitliyken servis metin vermez.
         if (SohbetKomutlari.ekranInceleMi(metin)) {

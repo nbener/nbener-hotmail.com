@@ -121,12 +121,11 @@ internal class SozKesme(private val context: Context, private val tetik: () -> U
             tanici = Recognizer(m, 16000f)
             val enAz = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
             check(enAz > 0) { "TAMPON" }
-            // VOICE_RECOGNITION: TTS çalarken susturulmaz; hotword tespiti için daha uygun
-            mikrofon = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000,
+            // VOICE_COMMUNICATION: VoIP modu, hardware AEC dahili — TTS çalarken kullanıcı sesini daha iyi ayırt eder
+            mikrofon = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, 16000,
                 AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(enAz * 2, 6400))
             check(mikrofon.state == AudioRecord.STATE_INITIALIZED) { "MIKROFON" }
-            // AEC açık: hoparlörden gelen TTS sesini mikrofon girişinden siler
-            if (AcousticEchoCanceler.isAvailable()) aec = AcousticEchoCanceler.create(mikrofon.audioSessionId)?.also { it.enabled = true }
+            // VOICE_COMMUNICATION hardware AEC'i zaten içeriyor; yazılım AEC eklemeye gerek yok
             if (NoiseSuppressor.isAvailable()) gurultu = NoiseSuppressor.create(mikrofon.audioSessionId)?.also { it.enabled = true }
             val ses = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
             if (kapandi || benim != nesil.get() || ses.mode != android.media.AudioManager.MODE_NORMAL) {
