@@ -23,6 +23,8 @@ internal class SezaiUyanma(private val context: Context, private val uyandi: () 
     @Volatile private var istenen = false
     private var calisiyor = false // yalnız ana iş parçacığında okunur/yazılır
     @Volatile private var kayit: AudioRecord? = null
+    // Nesil sayacı: durdur() yarışında eski finally bloğunun uyandi() tetiklemesini engeller
+    private val nesil = java.util.concurrent.atomic.AtomicInteger(0)
 
     fun modelVarMi() = File(modelYolu, "final.mdl").isFile
 
@@ -34,12 +36,14 @@ internal class SezaiUyanma(private val context: Context, private val uyandi: () 
     }
 
     fun durdur() {
+        nesil.incrementAndGet() // önce nesli artır, sonra bayrak kapat
         istenen = false
         // Okuma beklemesinde takılmasın
         try { kayit?.stop() } catch (_: RuntimeException) {}
     }
 
     private fun calis() {
+        val benim = nesil.get()
         var model: Model? = null
         var tanici: Recognizer? = null
         var mikrofon: AudioRecord? = null
@@ -82,8 +86,9 @@ internal class SezaiUyanma(private val context: Context, private val uyandi: () 
             Log.i("Sezai", "UYANMA kaynaklar birakildi")
             anaIs.post {
                 calisiyor = false
-                if (duyuldu && istenen) { istenen = false; Log.i("Sezai", "UYANMA sezai duyuldu"); uyandi() }
-                else if (istenen && yenidenDene) baslat()
+                // nesil eşleşmiyorsa durdur() bu turdan sonra çağrıldı; uyandi() çalıştırılmaz
+                if (duyuldu && istenen && benim == nesil.get()) { istenen = false; Log.i("Sezai", "UYANMA sezai duyuldu"); uyandi() }
+                else if (istenen && yenidenDene && benim == nesil.get()) baslat()
                 else istenen = false
             }
         }

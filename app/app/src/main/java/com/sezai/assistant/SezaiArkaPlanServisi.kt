@@ -6,8 +6,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.AudioManager
@@ -29,6 +31,9 @@ class SezaiArkaPlanServisi : Service() {
         const val ACIK_ISTEK = "com.sezai.assistant.ARKA_PLAN_ACIK"
         const val DURDUR = "com.sezai.assistant.ARKA_PLAN_DURDUR"
         @Volatile var calisiyor = false
+            private set
+        // true: sezai duyuldu ve yanıt oturumu sürüyor; onResume bu sürede servisi durdurmasın
+        @Volatile var aktifKonusma = false
             private set
 
         // Sessiz modda ya da mikrofon izni yokken başlatılmaz: ön plana geçmeden kapanan servis Android'i çökertir
@@ -56,6 +61,16 @@ class SezaiArkaPlanServisi : Service() {
     private var nesil = 0 // eski geri çağrıların yeni turu bozmasını önler
     private val enFazlaTakip = 4
     private var wakeLock: android.os.PowerManager.WakeLock? = null
+    // Ekran kapandığında uyanma dinlemesinin düzgün başladığını güvence altına alır
+    private val ekranAlici = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                Log.i("Sezai", "ARKAPLAN ekran kapandi — uyanma kontrol")
+                // Ses modu normale dönünce uyanma başlasın; kısa gecikme yeterli
+                anaIs.postDelayed({ if (!kapaniyor) yenidenDinle(500) }, 1500)
+            }
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -92,6 +107,7 @@ class SezaiArkaPlanServisi : Service() {
         // Partial wake lock: ekran kapalıyken CPU uyanık kalır, mikrofon thread'i durmuyor
         val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
         wakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "sezai:arkaplan").also { it.acquire(8 * 60 * 60 * 1000L) } // en çok 8 saat
+        registerReceiver(ekranAlici, IntentFilter(Intent.ACTION_SCREEN_OFF))
         BildirimKumanda.acikBildirimiGuncelle(this) // servis kendi panelini gösterir; eski "açık" paneli kaldırılır (çift panel olmasın)
         konusma = AndroidKonusma(this, "com.google.android.tts") { hazir ->
             anaIs.post {
@@ -110,6 +126,7 @@ class SezaiArkaPlanServisi : Service() {
 
     private fun sezaiDendi() {
         if (kapaniyor) return
+        aktifKonusma = true
         Log.i("Sezai", "ARKAPLAN sezai duyuldu")
         val ses = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         if (ses.mode != AudioManager.MODE_NORMAL) { yenidenDinle(3000); return }
@@ -160,6 +177,7 @@ class SezaiArkaPlanServisi : Service() {
     private fun uyanmayaDon(benim: Int, gecikmeMs: Long) {
         if (benim != nesil || kapaniyor) return
         nesil++
+        aktifKonusma = false
         sessizOnayBekliyor = false
         sirali.durdur(); dinleme?.kapat(); sohbet?.iptal()
         yenidenDinle(gecikmeMs)
@@ -344,8 +362,10 @@ class SezaiArkaPlanServisi : Service() {
 
     override fun onDestroy() {
         kapaniyor = true
+        aktifKonusma = false
         anaIs.removeCallbacksAndMessages(null)
         nesil++
+        try { unregisterReceiver(ekranAlici) } catch (_: Exception) {}
         dinleme?.kapat(); dinleme = null
         sohbet?.kapat(); sohbet = null
         uyanma?.durdur(); uyanma = null

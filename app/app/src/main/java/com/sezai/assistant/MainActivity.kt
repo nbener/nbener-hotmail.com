@@ -920,7 +920,8 @@ class MainActivity : Activity() {
         if (uyanma.modelVarMi() && !sesAyari.getBoolean("arka_plan_kullanici_kapatti", false))
             sesAyari.edit().putBoolean("arka_plan", true).apply()
         // Ön planda tek mikrofon sahibi Activity; arka plan servisiyle çift dinlemeyi önler.
-        if (SezaiArkaPlanServisi.calisiyor) {
+        // Aktif konuşma sürerken (kilitliyken Sezai yanıt verirken) servisi kesme.
+        if (SezaiArkaPlanServisi.calisiyor && !SezaiArkaPlanServisi.aktifKonusma) {
             SezaiArkaPlanServisi.durdur(this) // arka_plan tercihini değiştirmez
             anaIs.postDelayed({ if (gorunur) uyanmaGuncelle() }, 300)
         }
