@@ -203,8 +203,12 @@ object KomutYorumlayici {
                 )
                 fun aramaHedefi(raw: String): String {
                     val sonSoz = raw.substringAfterLast(" ", raw)
-                    return if (iyelik.containsKey(sonSoz)) raw.substringBeforeLast(" ", "").let { if (it.isEmpty()) iyelik[sonSoz]!! else "$it ${iyelik[sonSoz]!!}" }
-                    else raw
+                    // "annemi ara" → son sözcük iyelik → "anne"
+                    if (iyelik.containsKey(sonSoz)) return raw.substringBeforeLast(" ", "").let { if (it.isEmpty()) iyelik[sonSoz]!! else "$it ${iyelik[sonSoz]!!}" }
+                    // "eşim züleyha'yı ara" → ilk sözcük iyelik → "züleyha"
+                    val ilkSoz = raw.substringBefore(" ", raw)
+                    if (iyelik.containsKey(ilkSoz)) return raw.substringAfter(" ").trim()
+                    return raw
                 }
                 val idx = t.indexOfFirst { it.startsWith("ara") && it.length <= 6 }
                 val hedef = if (idx > 0) {

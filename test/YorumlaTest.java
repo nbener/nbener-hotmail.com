@@ -25,6 +25,8 @@ public class YorumlaTest {
             {"neredeyim", "KonumGoster"},
             {"Kayseri nin konumu nedir", "Bilinmiyor"},
             {"annemi ara", "AramaYap(hedef=anne)"},
+            {"eşim züleyha'yı ara", "AramaYap(hedef=züleyha)"},
+            {"kardeşim ahmet'i ara", "AramaYap(hedef=ahmet)"},
             {"YouTube'da Tarkan ara", "YouTubeAra(sorgu=Tarkan)"},
             {"Tarkan Şımarık çal", "MuzikCal(sorgu=Tarkan Şımarık)"},
             {"feneri aç", "FenerAyar(ac=true)"},

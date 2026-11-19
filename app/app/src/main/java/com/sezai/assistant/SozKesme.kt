@@ -158,9 +158,6 @@ internal class SozKesme(private val context: Context, private val tetik: () -> U
                 val blokRms = kotlin.math.sqrt(blokEnerji.toDouble() / n)
                 // Baseline: ilk 20 blok TTS ortam sesini izle; maksimum değer alınır
                 if (tur <= 20) { if (blokRms > ttsBaseline) ttsBaseline = blokRms }
-                // Vosk ön kapısı: baseline'ın 1.2 katından düşük → TTS yankısı/sessizlik → Vosk atla (pil/ısı tasarrufu)
-                val voskOnEsik = maxOf(ttsBaseline * 1.2, 400.0)
-                if (blokRms < voskOnEsik) continue
                 val tam = tanici.acceptWaveForm(veri, n)
                 val metin = JSONObject(if (tam) tanici.result else tanici.partialResult).optString(if (tam) "text" else "partial")
                 if (metin.isNotBlank()) { tanimaVar = true; Log.i("Sezai", "SOZKESME tanidi: \"$metin\"") }
