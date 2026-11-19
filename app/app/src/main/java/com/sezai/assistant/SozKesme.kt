@@ -162,12 +162,11 @@ internal class SozKesme(private val context: Context, private val tetik: () -> U
                 val metin = JSONObject(if (tam) tanici.result else tanici.partialResult).optString(if (tam) "text" else "partial")
                 if (metin.isNotBlank()) { tanimaVar = true; Log.i("Sezai", "SOZKESME tanidi: \"$metin\"") }
                 val kelimeler = metin.split(' ')
+                // Serbest Vosk TTS içeriğini "dur"/"sezai"ye eşlemiyor (log doğruladı).
+                // Enerji kapısı kaldırıldı: AEC açıkken bile RMS ~4000; eşik aşılamıyordu.
                 if ("dur" in kelimeler || "sezai" in kelimeler || "hey" in kelimeler) {
-                    // AEC çalışıyorsa baseline düşük olur; min 1500 normal konuşma sesini yakalar.
-                    // AEC yoksa baseline yüksek kalır; 3.5x çarpan TTS yankısını engeller.
-                    val voskEsik = maxOf(ttsBaseline * 3.5, 1500.0)
-                    Log.i("Sezai", "SOZKESME vosk='$metin' rms=${blokRms.toInt()} esik=${voskEsik.toInt()} baseline=${ttsBaseline.toInt()}")
-                    if (blokRms > voskEsik) { duyuldu = true; sure = (System.nanoTime() - bas) / 1000000; cikisSebebi = "soz_alindi(vosk=$metin)"; break }
+                    Log.i("Sezai", "SOZKESME tetik vosk='$metin' rms=${blokRms.toInt()}")
+                    duyuldu = true; sure = (System.nanoTime() - bas) / 1000000; cikisSebebi = "soz_alindi(vosk=$metin)"; break
                 }
             }
             if (cikisSebebi == "bilinmiyor") cikisSebebi = if (kapandi) "kapandi_son" else if (benim != nesil.get()) "nesil_degisti_son" else "dongu_bitti"
