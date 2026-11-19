@@ -49,6 +49,8 @@ public class YorumlaTest {
             {"bir sonraki namaz", "NamazVakti"},
             {"yatsı namazı saat kaçta", "NamazVakti"},
             {"imsak vakti kaçta", "NamazVakti"},
+            {"müzik oynat klasik", "MuzikCal(sorgu=klasik)"},
+            {"Beşiktaş için yol tarifi ver", "NavigasyonBaslat(hedef=beşiktaş)"},
         };
 
         int hata = 0;

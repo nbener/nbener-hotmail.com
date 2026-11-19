@@ -163,8 +163,9 @@ internal class SozKesme(private val context: Context, private val tetik: () -> U
                 if (metin.isNotBlank()) { tanimaVar = true; Log.i("Sezai", "SOZKESME tanidi: \"$metin\"") }
                 val kelimeler = metin.split(' ')
                 if ("dur" in kelimeler || "sezai" in kelimeler || "hey" in kelimeler) {
-                    // Vosk eşiği: TTS baseline'ın 3.5 katı ve min 3000; TTS yankısı bu eşiği geçemez
-                    val voskEsik = maxOf(ttsBaseline * 3.5, 3000.0)
+                    // AEC çalışıyorsa baseline düşük olur; min 1500 normal konuşma sesini yakalar.
+                    // AEC yoksa baseline yüksek kalır; 3.5x çarpan TTS yankısını engeller.
+                    val voskEsik = maxOf(ttsBaseline * 3.5, 1500.0)
                     Log.i("Sezai", "SOZKESME vosk='$metin' rms=${blokRms.toInt()} esik=${voskEsik.toInt()} baseline=${ttsBaseline.toInt()}")
                     if (blokRms > voskEsik) { duyuldu = true; sure = (System.nanoTime() - bas) / 1000000; cikisSebebi = "soz_alindi(vosk=$metin)"; break }
                 }

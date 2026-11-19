@@ -175,7 +175,8 @@ object KomutYorumlayici {
                     val lastOynat = txt.lastIndexOf(" oynat")
                     when {
                         lastCal >= 0 -> metin.substring(0, lastCal).trim()
-                        lastOynat >= 0 -> metin.substring(0, lastOynat).trim()
+                        // "müzik oynat klasik" → sonrasında içerik varsa onu al, yoksa öncesini al
+                        lastOynat >= 0 -> metin.substring(lastOynat + 6).trim().let { if (it.isNotBlank()) it else metin.substring(0, lastOynat).trim() }
                         txt.contains("çal ") -> metin.substring(txt.indexOf("çal ") + 4).trim().trimEnd('.')
                         txt.contains("oynat ") -> metin.substring(txt.indexOf("oynat ") + 6).trim().trimEnd('.')
                         txt.contains("müzik aç") -> metin.substring(0, txt.indexOf("müzik aç")).trim()
@@ -227,7 +228,7 @@ object KomutYorumlayici {
         if (navigasyonVar) {
             val hedefTemizle: (String) -> String = { txt ->
                 listOf("navigasyonu başlat", "navigasyona gir", "haritalar", "yol tarifi ver", "yol bul",
-                    "git", "için navigasyon", "için yol tarifi", "rota", "yol").fold(txt) { s, k ->
+                    "git", "için navigasyon", "için yol tarifi", " için", "rota", "yol").fold(txt) { s, k ->
                     s.replace(k, " ")
                 }.trim()
                     .replace(Regex("['\u2019][a-zğüşıöç]*$"), "")  // 'e, 'ya, 'de, 'den gibi hal ekleri
