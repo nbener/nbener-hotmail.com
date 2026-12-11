@@ -20,14 +20,14 @@ class KomutCalistirici(private val context: Context) {
         }
         is Komut.AlarmKur -> alarmKur(komut.saat, komut.dakika)
         is Komut.AlarmIptal -> alarmIptal()
-        is Komut.Yardim -> "Saati ve tarihi söyleyebilirim, alarm ve zamanlayıcı kurabilirim. " +
-            "Birini aramanızı sağlarım: 'Annemi ara' veya 'beş yüz elli numarasını ara' deyin. " +
-            "YouTube'da arama yapabilirim: 'YouTube'da şarkı adı ara' deyin. " +
-            "Konumunuzu söyleyebilir, kamerayla çevrenizi anlatabilir, ekranınızda ne olduğunu okuyabilirim. " +
-            "Navigasyon için 'Kadıköy'e git' ya da 'yol tarifi ver' deyin. " +
-            "Wi-Fi, Bluetooth, parlaklık ayarlarını açabilirim. Acil için '112'yi ara' deyin. " +
-            "Sessiz moda geçebilirim. Görünümü, arka plan dinlemeyi ve konuşma sesini değiştirebilirim. " +
-            "Hatırla deyip bir şey öğretebilirsiniz. Not alıp sonra okuyabilirim. Açıkça isterseniz internette araştırma da yapabilirim."
+        is Komut.Yardim -> "Saati, tarihi, hava durumunu, namaz vakitlerini söyleyebilirim. " +
+            "Alarm ve zamanlayıcı kurarım. 'Annemi ara', 'navigasyonu başlat', 'Ahmet'e mesaj gönder' deyin. " +
+            "YouTube ve müzik aramam, feneri ve kamerayı açmam, ekranı okumam mümkün. " +
+            "Wi-Fi, Bluetooth, parlaklık, ses ayarlarını açabilirim. " +
+            "Araç modunda hız ve navigasyon desteği sunabilirim: 'arabadayım' deyin. " +
+            "Acil için '112'yi ara' veya 'acil kişimi ara' deyin. " +
+            "Hatırla deyip bilgi öğretebilir, not alıp sonra okutabilirsiniz. " +
+            "İnternette araştırma için 'webden bak' ekleyin. Sohbet geçmişini takip ederim."
         is Komut.NotKaydet -> if (NotDefteri(context).ekle(komut.metin)) "Notu kaydettim." else "Notu kaydedemedim."
         is Komut.NotOku -> NotDefteri(context).son(komut.adet).let { l ->
             if (l.isEmpty()) "Kayıtlı notunuz yok."
@@ -76,6 +76,8 @@ class KomutCalistirici(private val context: Context) {
         is Komut.SistemAyar -> sistemAyarAc(komut.tur)
         is Komut.AcilArama -> acilAra()
         is Komut.SesSecim -> if (komut.erkek) "Erkek ses seçiyorum." else "Kadın ses seçiyorum." // gerçek işi MainActivity yapar
+        is Komut.AracModu -> aracModuToggle(komut.aktif)
+        is Komut.AcilKisi -> acilKisiIsle(komut.aramaYap)
         is Komut.Bilinmiyor -> "Bunu anlayamadım, tekrar söyler misiniz?"
     }
 
@@ -226,6 +228,39 @@ class KomutCalistirici(private val context: Context) {
             if (numara != null) "$hedef'e mesaj uygulaması açıldı. Göndermek için onaylayın."
             else "Mesaj uygulaması açıldı. Alıcıyı seçip onaylayın."
         } else "Mesaj uygulaması açılamadı."
+    }
+
+    private fun aracModuToggle(aktif: Boolean): String {
+        val pref = context.getSharedPreferences("arac_modu", Context.MODE_PRIVATE)
+        pref.edit().putBoolean("aktif", aktif).putBoolean("elle_acildi", aktif).apply()
+        Log.i("Sezai", "ARAC MODU elle=${aktif}")
+        return if (aktif) "Araç moduna geçtim. Navigasyon, hız ve uyarılar için hazırım." else "Araç modundan çıktım."
+    }
+
+    private fun acilKisiIsle(aramaYap: Boolean): String {
+        val pref = context.getSharedPreferences("acil_kisi", Context.MODE_PRIVATE)
+        val numara = pref.getString("numara", null)
+        val isim = pref.getString("isim", "acil kişi") ?: "acil kişi"
+        if (numara.isNullOrBlank()) return "Acil kişi kayıtlı değil. Ayarlardan acil kişi numarası ekleyin."
+        return if (aramaYap) {
+            val ok = try {
+                context.startActivity(Intent(Intent.ACTION_CALL, android.net.Uri.parse("tel:$numara")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
+            } catch (e: Exception) { Log.w("Sezai", "ACİL KİŞİ arama hata: $e"); false }
+            Log.i("Sezai", "ACİL KİŞİ arama isim=$isim ok=$ok")
+            if (ok) "$isim arıyorum." else "Acil kişi araması başlatılamadı."
+        } else {
+            // Konum mesajı: "Konumum: [adres]" biçiminde SMS açar
+            val ok = try {
+                val uri = android.net.Uri.parse("smsto:$numara")
+                val konum = context.getSharedPreferences("son_konum", Context.MODE_PRIVATE).getString("adres", "bilinmiyor")
+                context.startActivity(Intent(Intent.ACTION_SENDTO, uri).apply {
+                    putExtra("sms_body", "Acil durum — konumum: $konum")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }); true
+            } catch (e: Exception) { Log.w("Sezai", "ACİL KİŞİ mesaj hata: $e"); false }
+            Log.i("Sezai", "ACİL KİŞİ konum mesajı isim=$isim ok=$ok")
+            if (ok) "$isim'e konum mesajı açıldı. Göndermek için onaylayın." else "Acil kişiye mesaj açılamadı."
+        }
     }
 
     private fun uygulamaAc(isim: String): String {

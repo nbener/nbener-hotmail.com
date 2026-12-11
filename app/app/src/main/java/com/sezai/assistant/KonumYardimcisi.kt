@@ -54,6 +54,9 @@ class KonumYardimcisi(private val context: Context) {
             } catch (e: Exception) { Log.w("Sezai", "ADRES hata: $e"); null }
             val yer = adres?.let { a -> listOfNotNull(a.thoroughfare, a.subLocality, a.subAdminArea ?: a.locality, a.adminArea).distinct().joinToString(", ").ifBlank { null } }
             anaIs.post {
+                // Acil mesaj için son konumu kaydet
+                val sonKonum = yer ?: koordinat
+                context.getSharedPreferences("son_konum", Context.MODE_PRIVATE).edit().putString("adres", sonKonum).apply()
                 if (yer != null) sonuc("Konumunuz: $yer\n$koordinat", "Şu an $yer civarındasınız.")
                 else sonuc("Konumunuz: $koordinat\nAdres bulunamadı.", "Konumunuzu aldım ama adresi bulamadım. Koordinatlar ekranda.")
             }

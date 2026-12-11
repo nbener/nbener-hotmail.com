@@ -51,6 +51,14 @@ public class YorumlaTest {
             {"imsak vakti kaçta", "NamazVakti"},
             {"müzik oynat klasik", "MuzikCal(sorgu=klasik)"},
             {"Beşiktaş için yol tarifi ver", "NavigasyonBaslat(hedef=beşiktaş)"},
+            // Araç modu
+            {"arabadayım", "AracModu(aktif=true)"},
+            {"araç moduna geç", "AracModu(aktif=true)"},
+            {"arabadan çıktım", "AracModu(aktif=false)"},
+            {"araç modunu kapat", "AracModu(aktif=false)"},
+            // Acil kişi
+            {"acil kişimi ara", "AcilKisi(aramaYap=true)"},
+            {"acil kişiye konum gönder", "AcilKisi(aramaYap=false)"},
         };
 
         int hata = 0;

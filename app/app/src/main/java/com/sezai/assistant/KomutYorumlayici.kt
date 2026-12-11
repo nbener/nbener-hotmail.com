@@ -34,6 +34,8 @@ sealed class Komut {
     data class SistemAyar(val tur: AyarTuru) : Komut()
     object AcilArama : Komut() // 112
     data class SesSecim(val erkek: Boolean) : Komut() // erkek=true → erkek ses, false → kadın ses
+    data class AracModu(val aktif: Boolean) : Komut()
+    data class AcilKisi(val aramaYap: Boolean) : Komut() // aramaYap=true → ara, false → konum mesajı
     data class Bilinmiyor(val metin: String) : Komut()
 }
 
@@ -190,6 +192,12 @@ object KomutYorumlayici {
                 if (sorgu.isNotBlank()) return Komut.MuzikCal(sorgu)
             }
         }
+        // Acil kişi: AramaYap'tan ÖNCE kontrol et ("acil kişimi ara" yanlış hedefle eşleşmesin)
+        if (m.contains("acil kişi") || m.contains("acil kişim")) {
+            val konum = m.contains("konum") || m.contains("yer") || m.contains("nerede")
+            return Komut.AcilKisi(aramaYap = !konum)
+        }
+
         // Telefon araması: "annemi ara", "0532 123 45 67'yi ara", "Ahmet'i ara"
         val araIslemi = t.any { it.startsWith("ara") && it.length <= 6 } || m.contains("telefon aç") || m.contains("telefon et")
         if (araIslemi) {
@@ -237,6 +245,14 @@ object KomutYorumlayici {
             val hedef = hedefTemizle(metin.lowercase(Locale("tr", "TR"))).trim()
             if (hedef.isNotBlank() && hedef.length > 2) return Komut.NavigasyonBaslat(hedef)
         }
+        // Araç modu: "arabadayım", "araç moduna geç", "araba modunu aç", "arabadan çıktım"
+        if (m.contains("araç mod") || m.contains("araba mod") || m.contains("sürüş mod")) {
+            val kapat = m.contains("kapat") || m.contains("çık") || m.contains("bitir") || m.contains("kaldır")
+            return Komut.AracModu(!kapat)
+        }
+        if (m.contains("arabadayım") || m.contains("araba kullanıyorum") || m.contains("sürüyorum")) return Komut.AracModu(true)
+        if (m.contains("arabadan çıktım") || m.contains("arabayı bıraktım") || m.contains("araçtan indim")) return Komut.AracModu(false)
+
         // Acil arama: "112 ara", "acil yardım", "ambulans çağır"
         if (m.contains("112") || m.contains("acil yardım") || m.contains("ambulans") || m.contains("itfaiye") || m.contains("155") || m.contains("156") || m.contains("158")) {
             if (m.contains("ara") || m.contains("çağır") || m.contains("bağlan") || m.contains("arama")) return Komut.AcilArama

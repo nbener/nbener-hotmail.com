@@ -52,7 +52,7 @@ internal class SezaiUyanma(private val context: Context, private val uyandi: () 
         try {
             LibVosk.vosk_set_log_level(-1)
             model = Model(modelYolu.absolutePath)
-            tanici = Recognizer(model, 16000f, "[\"sezai\", \"[unk]\"]")
+            tanici = Recognizer(model, 16000f, "[\"hey sezai\", \"sezai\", \"[unk]\"]")
             val enAz = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
             check(enAz > 0) { "TAMPON" }
             mikrofon = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000,
@@ -77,7 +77,9 @@ internal class SezaiUyanma(private val context: Context, private val uyandi: () 
                 if (enerji / n < 160000L) continue
                 val tam = tanici.acceptWaveForm(veri, n)
                 val metin = JSONObject(if (tam) tanici.result else tanici.partialResult).optString(if (tam) "text" else "partial")
-                val s = metin.split(' '); if (s.contains("sezai") || s.contains("hey")) { duyuldu = true; break }
+                val s = metin.split(' ')
+                val uyanma = s.contains("sezai") || (s.contains("hey") && s.contains("sezai")) || metin.contains("hey sezai")
+                if (uyanma) { duyuldu = true; break }
             }
         } catch (e: Exception) {
             Log.w("Sezai", "UYANMA hata: ${e.javaClass.simpleName}")
