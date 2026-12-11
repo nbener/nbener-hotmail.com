@@ -5,9 +5,25 @@
 
 # SEZAI - DURUM (her adımdan sonra güncelle, her oturumda ilk bunu oku)
 
-Son güncelleme: 2026-10-29
+Son güncelleme: 2026-12-11
 
-## Ne yapıldı
+## 2026-12-11 — Hey Sezai, araç modu, acil kişi, kopilot zekası
+
+| Değişiklik | Durum |
+|---|---|
+| "Hey Sezai" uyanma desteği | Derlendi, cihazda kurulum bekliyor |
+| AracModuYonetici (BT+GPS otomatik araç algılama) | Derlendi, cihazda kurulum bekliyor |
+| "arabadayım / arabadan çıktım" komutu | 53/53 YorumlaTest PASS |
+| "acil kişimi ara / acil kişiye konum gönder" | 53/53 YorumlaTest PASS |
+| SohbetMotoru sistem istemi (kopilot zekası) | Bağlam 8→12 mesaj; niyet çıkarımı eklendi |
+| KonumYardimcisi son konum kaydı | Acil mesaj için SharedPreferences'e yazar |
+| APK SHA256 | 0d92c5ee... v2 imzalı |
+| Kurulum | Shizuku bağlanamadı; termux-open GUI ile denendi |
+
+Önceki testler (11.11.2026): 71/71 PASS (dinleme, sohbet, görüşme, yorumlama). Kaynak değişti; yeni APK cihazda kurulunca yeniden koşulmalı.
+Hâlâ açık: TTS üstünde söz kesme, gerçek sesli sohbet/canlı API, fiziksel araç Bluetooth testi.
+
+## Ne yapıldı (tarihsel)
 - Sezai bağımsız projedir (Zeki ile ilişkisi yok). Paket adı: com.sezai.assistant. Kurallar: CLAUDE.md
 - Araç zinciri kuruldu ve doğrulandı (proot Ubuntu 26.04 aarch64): JDK 17, Gradle 8.10.2 (~/tools), Android platform 34 (~/android-sdk), aapt2/apksigner/zipalign (apt). SDK lisansı kullanıcı onayıyla kabul edildi.
 - Disk açıldı: Download'dan ggml-large-v3 ve eski loglar silindi (kullanıcı yetkisiyle). Boş alan ~3-4 GB; /sdcard ayrı kart değil, aynı bölüm.
