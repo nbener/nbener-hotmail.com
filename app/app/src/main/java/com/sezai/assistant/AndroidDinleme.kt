@@ -67,7 +67,14 @@ class AndroidDinleme internal constructor(
             }
             override fun onError(kod: Int) {
                 if (tanici !== r) return
-                Log.w("Sezai", "STT hata kodu=$kod")
+                val ad = when (kod) {
+                    SpeechRecognizer.ERROR_NO_MATCH -> "NO_MATCH(7)"
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "SPEECH_TIMEOUT(6)"
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "BUSY(8)"
+                    SpeechRecognizer.ERROR_NETWORK -> "NETWORK(2)"
+                    else -> "KOD=$kod"
+                }
+                Log.w("Sezai", "STT hata $ad")
                 kapat(); hata(hataMetni(kod))
             }
             override fun onReadyForSpeech(p: Bundle?) { Log.i("Sezai", "STT hazir") }

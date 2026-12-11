@@ -76,6 +76,7 @@ class KomutCalistirici(private val context: Context) {
         is Komut.SistemAyar -> sistemAyarAc(komut.tur)
         is Komut.AcilArama -> acilAra()
         is Komut.SesSecim -> if (komut.erkek) "Erkek ses seçiyorum." else "Kadın ses seçiyorum." // gerçek işi MainActivity yapar
+        is Komut.YakinYer -> "Yakın ${komut.tur.ad} aranıyor." // gerçek işi çağıran (MainActivity/Servis) yapar
         is Komut.AracModu -> aracModuToggle(komut.aktif)
         is Komut.AcilKisi -> acilKisiIsle(komut.aramaYap)
         is Komut.Bilinmiyor -> "Bunu anlayamadım, tekrar söyler misiniz?"
@@ -109,6 +110,19 @@ class KomutCalistirici(private val context: Context) {
 
     private fun mesajlariOku(adet: Int): String {
         return try {
+            // Kilitliyken kişisel mesaj içeriği okunmaz; yalnızca mesaj sayısı bildirilir
+            val kilit = context.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+            if (kilit.isKeyguardLocked) {
+                val izin = context.checkSelfPermission(android.Manifest.permission.READ_SMS)
+                if (izin != android.content.pm.PackageManager.PERMISSION_GRANTED) return "SMS okumak için izin gerekiyor."
+                val cursor = context.contentResolver.query(
+                    android.net.Uri.parse("content://sms/inbox"),
+                    arrayOf("_id"), null, null, "date DESC LIMIT $adet"
+                )
+                val sayi = cursor?.use { it.count } ?: 0
+                Log.i("Sezai", "MESAJ kilitli: $sayi mesaj var, içerik okunmadı")
+                return if (sayi == 0) "Okunmamış mesajınız yok." else "Kilitliyken mesaj içeriği gösterilmiyor; $sayi mesaj bekliyor. Kilidi açınca okuyabilirim."
+            }
             val izin = context.checkSelfPermission(android.Manifest.permission.READ_SMS)
             if (izin != android.content.pm.PackageManager.PERMISSION_GRANTED) return "SMS okumak için izin gerekiyor."
             val cursor = context.contentResolver.query(

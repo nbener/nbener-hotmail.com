@@ -36,6 +36,7 @@ sealed class Komut {
     data class SesSecim(val erkek: Boolean) : Komut() // erkek=true → erkek ses, false → kadın ses
     data class AracModu(val aktif: Boolean) : Komut()
     data class AcilKisi(val aramaYap: Boolean) : Komut() // aramaYap=true → ara, false → konum mesajı
+    data class YakinYer(val tur: YakinYerYardimcisi.YerTuru) : Komut()
     data class Bilinmiyor(val metin: String) : Komut()
 }
 
@@ -192,6 +193,20 @@ object KomutYorumlayici {
                 if (sorgu.isNotBlank()) return Komut.MuzikCal(sorgu)
             }
         }
+        // Yakın yer: eczane, hastane, benzin istasyonu
+        val yakinEczane = m.contains("eczane") && (m.contains("yakın") || m.contains("en yakın") || m.contains("nöbetçi") || m.contains("nerede") || m.contains("var mı"))
+        if (yakinEczane) {
+            val nobetci = m.contains("nöbetçi")
+            return Komut.YakinYer(if (nobetci) YakinYerYardimcisi.YerTuru.NOBETCI_ECZANE else YakinYerYardimcisi.YerTuru.ECZANE)
+        }
+        val yakinHastane = m.contains("hastane") && (m.contains("yakın") || m.contains("en yakın") || m.contains("nerede") || m.contains("var mı"))
+        if (yakinHastane) return Komut.YakinYer(YakinYerYardimcisi.YerTuru.HASTANE)
+        val yakinAcil = (m.contains("acil servis") || m.contains("acil yardım servisi")) && (m.contains("yakın") || m.contains("nerede"))
+        if (yakinAcil) return Komut.YakinYer(YakinYerYardimcisi.YerTuru.ACIL)
+        val yakinBenzin = (m.contains("benzin") || m.contains("akaryakıt") || m.contains("petrol") || m.contains("lpg")) &&
+            (m.contains("istasyon") || m.contains("yakın") || m.contains("nerede") || m.contains("var mı"))
+        if (yakinBenzin) return Komut.YakinYer(YakinYerYardimcisi.YerTuru.BENZIN)
+
         // Acil kişi: AramaYap'tan ÖNCE kontrol et ("acil kişimi ara" yanlış hedefle eşleşmesin)
         if (m.contains("acil kişi") || m.contains("acil kişim")) {
             val konum = m.contains("konum") || m.contains("yer") || m.contains("nerede")

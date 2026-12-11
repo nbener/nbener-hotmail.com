@@ -59,6 +59,11 @@ public class YorumlaTest {
             // Acil kişi
             {"acil kişimi ara", "AcilKisi(aramaYap=true)"},
             {"acil kişiye konum gönder", "AcilKisi(aramaYap=false)"},
+            // Yakın yer
+            {"en yakın eczane nerede", "YakinYer"},
+            {"nöbetçi eczane var mı", "NOBETCI_ECZANE"},
+            {"yakın hastane nerede", "YakinYer"},
+            {"en yakın benzin istasyonu", "YakinYer"},
         };
 
         int hata = 0;
